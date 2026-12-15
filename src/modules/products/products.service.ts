@@ -1,5 +1,12 @@
-import type { Pagination, Product, ProductListData, ProductListQuery } from "./products.model";
-import { findProductsPage } from "./products.repository";
+import type { Prisma } from "../../generated/prisma/client";
+import type {
+  Pagination,
+  Product,
+  ProductDetail,
+  ProductListData,
+  ProductListQuery,
+} from "./products.model";
+import { findProductBySlug, findProductsPage } from "./products.repository";
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_PAGE_SIZE = 10;
@@ -36,4 +43,31 @@ export async function listProducts(query: ProductListQuery): Promise<ProductList
     totalPages: Math.ceil(total / pageSize),
   };
   return { list: rows.map(toProduct), pagination };
+}
+
+function toProductDetail(row: {
+  id: number;
+  slug: string;
+  name: string;
+  description: string;
+  sku: string;
+  price: Prisma.Decimal;
+  stock: number;
+  createdAt: Date;
+  updatedAt: Date;
+}): ProductDetail {
+  return {
+    ...toProduct(row),
+    sku: row.sku,
+    // Prisma 的 Decimal 直接 JSON 序列化会变成字符串，这里显式转成 number
+    price: row.price.toNumber(),
+    stock: row.stock,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+/** 查不到返回 null，由路由决定怎么响应（404） */
+export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
+  const row = await findProductBySlug(slug);
+  return row ? toProductDetail(row) : null;
 }
