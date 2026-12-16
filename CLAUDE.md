@@ -24,6 +24,13 @@ caps-demo 的后端 API 服务。
 - 本服务的响应结构 `{ code, message, data }` 就是 `web/` 的 axios 拦截器所依赖的契约，改响应结构前先看 `web/src/lib/api/`。
 - 本服务可用 `PORT` 环境变量覆盖端口。
 
+### 跨服务边界
+
+- **不要修改 `../web/` 和 `../admin/` 里的代码**，那是独立仓库。需要它们配合时，把需求描述清楚交给用户，不要自己动手改。
+- 本服务需要其他服务提供：
+  - `../web/`：消费 `GET /api/products`（分页列表，query 为 `page` / `pageSize`）和 `GET /api/products/:slug`（详情），依赖 `{ code, message, data }` 响应结构和 5 个字段的公开 DTO。
+  - `../admin/`：消费 `GET /api/admin/products`，以及待实现的详情、新增、修改、删除接口，契约见 `../admin/docs/API-CONTRACT.md`；admin 列表要用 `product` 表全部 9 个字段（`FullProduct`）。
+
 ## 技术栈
 
 当前安装版本（`package.json` 用 `^` 范围）：
@@ -114,3 +121,9 @@ Prisma：
 - `updatedAt` 的 `@updatedAt` 由 Prisma 在应用层写入，不是 DB 触发器，列上没有 DB 默认值；绕过 Prisma 直写 SQL 时要自己填。
 - Prisma 不支持 CHECK 约束，格式校验放应用层；确需 DB 约束时用手写 SQL 迁移。
 - 连接串里的 `?schema=public` 是 Prisma 特有参数，`psql` 不认。
+
+### 变更约束
+
+- 所有数据库变更必须走 Prisma 命令，并留下迁移文件和记录：`bunx --bun prisma migrate dev` 生成并应用迁移，改完 schema 再跑 `bun run db:generate` 重新生成 client；种子数据用 `bunx --bun prisma db seed`。
+- **禁止 `prisma db push`**——它直接改库、不产生迁移文件，无法追踪和回滚。也不要手写 SQL 直连改库。
+- 可以用 postgres MCP 做**只读**验证（查表结构、比对数据），连接串：`postgresql://postgres:ZR2008@192.168.2.5:5432/caps?schema=public`；但不要用 MCP 新增、修改或删除数据，数据变更同样走上面的 Prisma 命令。
