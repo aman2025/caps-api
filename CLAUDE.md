@@ -14,9 +14,9 @@ caps-demo 的后端 API 服务。
 | -------- | ----------------------- | ----------------------- | ------ | ------------------------ |
 | `api/`   | 本仓库（后端 API）      | Elysia + Prisma + PG    | `3001` | `bun run dev`            |
 | `web/`   | 前端站点                | Next.js 15 App Router   | `3000` | `npm run dev`            |
-| `admin/` | 后台管理端（未初始化）  | Bun + React + TypeScript + shadcn/ui + Tailwind CSS + axios | 待定 | 待定 |
+| `admin/` | 后台管理端              | Bun + React 19 + TypeScript + Tailwind CSS 4 + axios | `3002` | `bun run dev` |
 
-`admin/` 尚未开工，技术栈已定：运行时 Bun 1.4.5、TypeScript 7、React、shadcn/ui、Tailwind CSS、axios（版本与本仓库的 Bun/TypeScript 对齐，axios 与 `web/` 保持同一套）。构建工具、端口和目录结构待定后再补。
+`admin/` 已初始化：自己的 Bun 服务（`admin/src/index.ts`）既托管前端静态资源，又把 `/api/*` 反向代理到 `http://localhost:3001/api/*`（本服务没配 CORS，浏览器直连会被拦，所以走同源代理）。前端代码里只写相对路径 `/api`。接口契约见 `admin/docs/API-CONTRACT.md`。
 
 跨服务约定：
 
@@ -75,7 +75,9 @@ bunx --bun prisma db seed       # 写入示例产品数据（会先清空 produc
 
 响应统一由 `src/shared/response.ts` 的 `success()` 包成 `{ code: 200, message, data }`；错误体是手写的 `{ code, message, data: null }`。`web/` 按这个结构消费，改动前先确认。
 
-列表和详情是两套 DTO：详情比列表多 `sku`、`price`、`stock`、`updatedAt`，schema 里的注释标了哪些字段只在详情返回。
+公开列表和详情是两套 DTO：公开列表（`Product`）只给 `id`、`slug`、`name`、`description`、`createdAt`，详情（`ProductDetail`）多 `sku`、`price`、`stock`、`updatedAt`，schema 里的注释标了哪些字段只在详情返回。
+
+admin 列表是第三套：`GET /api/admin/products` 返回 product 表的全部 9 个字段（`FullProduct`，admin 的表格要展示 SKU / 价格 / 库存 / 更新时间），公开列表不受影响，`web/` 仍然只消费 5 个字段那套。
 
 `tsconfig.json` 开了 `verbatimModuleSyntax`，只用于类型的导入要写 `import type`。
 
