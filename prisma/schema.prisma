@@ -12,7 +12,7 @@ model Product {
   slug        String   @unique
   name        String
   description String
-  // 以下三个字段只在详情接口返回，列表不返回
+  // sku/price/stock 只在详情接口和 admin 列表返回，公开列表不返回
   sku         String
   price       Decimal  @default(0) @db.Decimal(10, 2)
   stock       Int      @default(0)

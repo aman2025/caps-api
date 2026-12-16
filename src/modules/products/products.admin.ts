@@ -2,10 +2,10 @@
 // 后续的增删改、鉴权、校验都在这个文件里扩展，公开路由不动。
 import { Elysia } from "elysia";
 import { success } from "../../shared/response";
-import { listProducts } from "./products.service";
+import { listAdminProducts } from "./products.service";
 
 const adminProductsModule = new Elysia({ prefix: "/products" }).get("/", async ({ query }) =>
-  success(await listProducts(query)),
+  success(await listAdminProducts(query)),
 );
 
 export default adminProductsModule;
