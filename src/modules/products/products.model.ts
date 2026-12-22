@@ -45,3 +45,26 @@ export interface ProductListQuery {
   page?: string;
   pageSize?: string;
 }
+
+/** 新增 / 修改商品的请求体：字段与 product 表一一对应 */
+export interface ProductInput {
+  name: string;
+  slug: string;
+  description: string;
+  sku: string;
+  price: number;
+  stock: number;
+}
+
+/** 路由路径参数 :id —— Elysia 的 path 参数到手是字符串 */
+export interface ProductId {
+  id: string;
+}
+
+/**
+ * 服务层的结果：成功带 data，失败带 HTTP 状态码和文案。
+ * 路由层按这个结果决定 set.status 和错误体。
+ */
+export type ServiceResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; code: number; message: string };
